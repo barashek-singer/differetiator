@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.12.16)  17 DEC 2026 04:48
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.12.16)  17 DEC 2026 12:54
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -406,9 +406,13 @@ LaTeX Font Info:    ... okay on input line 6.
 LaTeX Info: Redefining \th on input line 6.
 Package babel Info: Main language set to 'russian'.
 
-Overfull \hbox (22.01851pt too wide) detected at line 14
-[] \OMS/cmsy/m/n/12 ^^A [] \OT1/cmr/m/n/12 + [] [] \OMS/cmsy/m/n/12 ^^A [] ^^@ 
-[]
+Overfull \hbox (22.2473pt too wide) detected at line 46
+\OMS/cmsy/m/n/12 ^^@\OT1/cmr/m/n/12 1\OML/cmm/m/it/12 :\OT1/cmr/m/n/12 16305 \O
+MS/cmsy/m/n/12 ^^@ \OT1/cmr/m/n/12 4\OML/cmm/m/it/12 :\OT1/cmr/m/n/12 97974 \OM
+S/cmsy/m/n/12 ^^A [] ^^@ \OT1/cmr/m/n/12 60\OML/cmm/m/it/12 :\OT1/cmr/m/n/12 31
+74 \OMS/cmsy/m/n/12 ^^A [][] ^^@ \OT1/cmr/m/n/12 1281\OML/cmm/m/it/12 :\OT1/cmr
+/m/n/12 69 \OMS/cmsy/m/n/12 ^^A [][] ^^@ \OT1/cmr/m/n/12 27752\OML/cmm/m/it/12 
+:\OT1/cmr/m/n/12 4 \OMS/cmsy/m/n/12 ^^A [][]
  []
 
 [1
@@ -423,22 +427,20 @@ L3 programming layer <2026-11-26>
 Here is how much of TeX's memory you used:
  3474 strings out of 467231
  58838 string characters out of 5410919
- 476922 words of memory out of 5000000
+ 479922 words of memory out of 5000000
  32999 multiletter control sequences out of 15000+600000
  632701 words of font info for 53 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 56i,5n,65p,369b,204s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 56i,5n,65p,299b,204s stack positions out of 10000i,1000n,20000p,200000b,200000s
  <C:\Users\administrator\AppData\Local\MiKTeX\fonts/pk/ljfour/lh/lh-t2a/dpi60
 0\larm1200.pk><C:/Program Files/MiKTeX/fonts/type1/public/amsfonts/cm/cmex10.pf
 b><C:/Program Files/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi12.pfb><C:/Progra
-m Files/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi8.pfb><C:/Program Files/MiKTe
-X/fonts/type1/public/amsfonts/cm/cmr12.pfb><C:/Program Files/MiKTeX/fonts/type1
-/public/amsfonts/cm/cmr8.pfb><C:/Program Files/MiKTeX/fonts/type1/public/amsfon
-ts/cm/cmsy10.pfb><C:/Program Files/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy8.
-pfb>
-Output written on 1.pdf (1 page, 74807 bytes).
+m Files/MiKTeX/fonts/type1/public/amsfonts/cm/cmr12.pfb><C:/Program Files/MiKTe
+X/fonts/type1/public/amsfonts/cm/cmr8.pfb><C:/Program Files/MiKTeX/fonts/type1/
+public/amsfonts/cm/cmsy10.pfb>
+Output written on 1.pdf (1 page, 61773 bytes).
 PDF statistics:
- 72 PDF objects out of 1000 (max. 8388607)
+ 69 PDF objects out of 1000 (max. 8388607)
  0 named destinations out of 1000 (max. 500000)
  1 words of extra memory for PDF output out of 10000 (max. 10000000)
 

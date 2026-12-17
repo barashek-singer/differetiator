@@ -6,14 +6,42 @@
 \begin{document}
 Первоначальное выражение, от которого планируем взять производную
 \[
-\tan\left(x^{10}\right) \cdot \frac{\ln\left(\sin\left(x\right)\right)}{\ln\left(5.2\right)} - x^{x}
+\tan\left(x^{10}\right) \cdot \frac{\ln\left(\sin\left(x\right)\right)}{\ln\left(5.2\right)} - x^{2}
 \]
-Производная от него
+Возьмём производную
 \[
-\frac{10 \cdot x^{9} \cdot 1}{\left(\cos\left(x^{10}\right)\right)^{2}} \cdot \frac{\ln\left(\sin\left(x\right)\right)}{\ln\left(5.2\right)} + \tan\left(x^{10}\right) \cdot \frac{\cos\left(x\right) \cdot 1}{\sin\left(x\right) \cdot \ln\left(5.2\right)} - \left(x \cdot x^{\left(x - 1\right)} \cdot 1 + x^{x} \cdot \ln\left(x\right) \cdot 1\right)
+x^{2}
+\]
+Получаем
+\[
+2 \cdot x^{1} \cdot 1
+\]
+Возьмём производную
+\[
+\tan\left(x^{10}\right) \cdot \frac{\ln\left(\sin\left(x\right)\right)}{\ln\left(5.2\right)}
+\]
+Возьмём производную
+\[
+x^{10}
+\]
+Получаем
+\[
+10 \cdot x^{9} \cdot 1
+\]
+Получаем
+\[
+\frac{10 \cdot x^{9} \cdot 1}{\left(\cos\left(x^{10}\right)\right)^{2}} \cdot \frac{\ln\left(\sin\left(x\right)\right)}{\ln\left(5.2\right)} + \tan\left(x^{10}\right) \cdot \frac{\cos\left(x\right) \cdot 1}{\sin\left(x\right) \cdot \ln\left(5.2\right)}
+\]
+Итоговая производная
+\[
+\frac{10 \cdot x^{9} \cdot 1}{\left(\cos\left(x^{10}\right)\right)^{2}} \cdot \frac{\ln\left(\sin\left(x\right)\right)}{\ln\left(5.2\right)} + \tan\left(x^{10}\right) \cdot \frac{\cos\left(x\right) \cdot 1}{\sin\left(x\right) \cdot \ln\left(5.2\right)} - 2 \cdot x^{1} \cdot 1
 \]
 Оптимизируем полученное выражение
 \[
-\frac{10 \cdot x^{9}}{\left(\cos\left(x^{10}\right)\right)^{2}} \cdot \frac{\ln\left(\sin\left(x\right)\right)}{\ln\left(5.2\right)} + \tan\left(x^{10}\right) \cdot \frac{\cos\left(x\right)}{\sin\left(x\right) \cdot \ln\left(5.2\right)} - \left(x \cdot x^{\left(x - 1\right)} + x^{x} \cdot \ln\left(x\right)\right)
+\frac{10 \cdot x^{9}}{\left(\cos\left(x^{10}\right)\right)^{2}} \cdot \frac{\ln\left(\sin\left(x\right)\right)}{\ln\left(5.2\right)} + \tan\left(x^{10}\right) \cdot \frac{\cos\left(x\right)}{\sin\left(x\right) \cdot \ln\left(5.2\right)} - 2 \cdot x
+\]
+Формула Тейлора до 4 членов
+\[
+-1.16305 - 4.97974 \cdot \left(x - 1\right) - 60.3174 \cdot \left(x - 1\right)^{2} - 1281.69 \cdot \left(x - 1\right)^{3} - 27752.4 \cdot \left(x - 1\right)^{4}
 \]
 \end{document}

@@ -6,6 +6,9 @@
 #include <math.h>
 
 #define _NUM(a) NewNumber(a)
+#define _X NewVariable('x')
+#define _Y NewVariable('y')
+#define _Z NewVariable('z')
 
 #define _ADD(a, b) NewOperator('+', (a), (b))
 #define _SUB(a, b) NewOperator('-', (a), (b))
@@ -13,8 +16,8 @@
 #define _DIV(a, b) NewOperator('/', (a), (b))
 #define _POW(a, b) NewOperator('^', (a), (b))
 
-#define _DL TreeDiv(node->left, var)
-#define _DR TreeDiv(node->right, var)
+#define _DL TreeDiffLatex(node->left, var)
+#define _DR TreeDiffLatex(node->right, var)
 #define _CL TreeCopy(node->left)
 #define _CR TreeCopy(node->right)
 
@@ -140,12 +143,23 @@ int IsOne(double x);
 static node_t* ReplaceAndKill(node_t* old, node_t* new_child, node_t* kill);
 static node_t* ReplaceWithNumber(node_t* old, double value);
 node_t* TreeOptimization(node_t* node);
-node_t* TreeDiv(const node_t* node, char var);
+node_t* TreeDiffLatex(const node_t* node, char var);
+node_t* TreeDiff(const node_t* node, char var);
+node_t* GetTaylor(const node_t* node, size_t power, double x0);
 func_t FindFunc(const char* name);
 void TreeFree(node_t* node);
 void PrintTree(const node_t* node);
 node_t* Error(bintree_err_t err);
 void BinTreeShowError(bintree_err_t err);
+
+double VAL_X = 0;
+double VAL_Y = 0;
+double VAL_Z = 0;
+
+void SetX(double x);
+void SetY(double y);
+void SetZ(double z);
+double TreeCalc(const node_t* node);
 
 const char* DOT_FILE = "temp.dot";
 
@@ -155,7 +169,7 @@ void TreeDotDumpMakeEdges(const node_t* node, FILE* fp);
 void TreeDotDump(const node_t* tree);
 
 const char* LATEX_FILE = "temp.tex";
-FILE* latex_fp = NULL;
+FILE* GLOBAL_LATEX_FP = NULL;
 
 void OpenLatex();
 void CloseLatex();
@@ -163,7 +177,7 @@ void PrintTreeLatex(const node_t* node);
 void PrintExpressionToLatex(const node_t* node, const char* comment);
 
 int main() {
-    const char* str = "tg(x^10)*log(5.2,sin(x))-x^(x)";
+    const char* str = "tg(x^10)*log(5.2,sin(x))-x^2";
 
     node_t* root_node = NULL;
     OpenLatex();
@@ -181,22 +195,28 @@ int main() {
 
     PrintExpressionToLatex(root_node, "Первоначальное выражение, от которого планируем взять производную");
 
-    node_t* div_node = TreeDiv(root_node, 'x');
-    if (div_node == NULL) {
+    node_t* diff_node = TreeDiff(root_node, 'x');
+    if (diff_node == NULL) {
         TreeFree(root_node);
         CloseLatex();
         return 1;
     }
 
-    PrintExpressionToLatex(div_node, "Производная от него");
+    PrintExpressionToLatex(diff_node, "Итоговая производная");
 
-    div_node = TreeOptimization(div_node);
+    diff_node = TreeOptimization(diff_node);
 
-    PrintExpressionToLatex(div_node, "Оптимизируем полученное выражение");
+    PrintExpressionToLatex(diff_node, "Оптимизируем полученное выражение");
 
-    TreeDotDump(div_node);
+    node_t* taylor_node = GetTaylor(root_node, 4, 1);
+    taylor_node = TreeOptimization(taylor_node);
 
-    TreeFree(div_node);
+    PrintExpressionToLatex(taylor_node, "Формула Тейлора до 4 членов");
+
+    TreeDotDump(diff_node);
+
+    TreeFree(taylor_node);
+    TreeFree(diff_node);
     TreeFree(root_node);
     CloseLatex();
 
@@ -209,6 +229,79 @@ int IsZero(double x) {
 
 int IsOne(double x)  { 
     return fabs(x - 1.0) < EPS; 
+}
+
+node_t* GetTaylor(const node_t* node, size_t power, double x0) {
+    if (node == NULL)
+        return NULL;
+
+    if (power == 0)
+        power = 1;
+    if (power > 20)
+        power = 20;
+
+    double last_x = VAL_X;
+    SetX(x0);
+
+    FILE* saved_latex_fp = GLOBAL_LATEX_FP;
+    GLOBAL_LATEX_FP = NULL;
+
+    node_t*  first_node = TreeCopy(node);
+    double value = TreeCalc(first_node);
+    if (!isfinite(value)) {
+        TreeFree(first_node);
+        SetX(last_x);
+        GLOBAL_LATEX_FP = saved_latex_fp;
+        return NULL;
+    }
+
+    node_t* taylor_node = _NUM(value);
+
+    node_t* second_node = TreeDiff(first_node, 'x');
+    value = TreeCalc(second_node);
+    if (!isfinite(value)) {
+        TreeFree(first_node);
+        TreeFree(second_node);
+        SetX(last_x);
+        GLOBAL_LATEX_FP = saved_latex_fp;
+        return taylor_node;
+    }
+
+    if (value >= 0)
+        taylor_node = _ADD(taylor_node, _MUL(_NUM(value), _SUB(_X, _NUM(x0))));
+    else
+        taylor_node = _SUB(taylor_node, _MUL(_NUM(-value), _SUB(_X, _NUM(x0))));
+
+    size_t fact = 1;
+
+    for (size_t n = 2; n <= power; n++) {
+        fact *= n;
+
+        TreeFree(first_node);
+        first_node = second_node;
+        second_node = TreeDiff(first_node, 'x');
+
+        value = TreeCalc(second_node);
+        if (!isfinite(value)) {
+            TreeFree(first_node);
+            TreeFree(second_node);
+            SetX(last_x);
+            GLOBAL_LATEX_FP = saved_latex_fp;
+            return taylor_node;
+        }
+
+        if (value >= 0)
+            taylor_node = _ADD(taylor_node, _MUL(_NUM(value / (double)fact), _POW(_SUB(_X, _NUM(x0)), _NUM((double)n))));
+        else
+            taylor_node = _SUB(taylor_node, _MUL(_NUM(-value / (double)fact), _POW(_SUB(_X, _NUM(x0)), _NUM((double)n))));
+    }
+
+    
+    TreeFree(first_node);
+    TreeFree(second_node);
+    SetX(last_x);
+    GLOBAL_LATEX_FP = saved_latex_fp;
+    return taylor_node;
 }
 
 node_t* ReplaceAndKill(node_t* old, node_t* new_child, node_t* kill) {
@@ -283,30 +376,136 @@ node_t* TreeOptimization(node_t* node) {
     return node;
 }
 
-void OpenLatex() {
-    latex_fp = fopen(LATEX_FILE, "w");
+void SetX(double x) {
+    VAL_X = x;
+}
 
-    if (latex_fp == NULL)
+void SetY(double y) {
+    VAL_Y = y;
+}
+
+void SetZ(double z) {
+    VAL_Z = z;
+}
+
+double TreeCalc(const node_t* node) {
+    if (node == NULL)
+        return NAN;
+
+    switch (node->type) {
+        case NODE_NUMBER:
+            return node->data.number;
+
+        case NODE_VARIABLE:
+            switch (node->data.variable) {
+                case 'x': return VAL_X;
+                case 'y': return VAL_Y;
+                case 'z': return VAL_Z;
+                default:  return NAN;
+            }
+
+        case NODE_OPERATOR: {
+            double l = TreeCalc(node->left);
+            double r = TreeCalc(node->right);
+            if (isnan(l) || isnan(r))
+                return NAN;
+
+            switch (node->data.op) {
+                case '+': return l + r;
+                case '-': return l - r;
+                case '*': return l * r;
+                case '/':
+                    if (IsZero(r))
+                        return NAN;
+                    return l / r;
+                case '^': {
+                    double v = pow(l, r);
+                    return (isnan(v) || isinf(v)) ? NAN : v;
+                }
+                default: return NAN;
+            }
+        }
+
+        case NODE_FUNCTION: {
+            double a = TreeCalc(node->left);
+            if (isnan(a))
+                return NAN;
+
+            double b = 0.0;
+            if (node->right != NULL) {
+                b = TreeCalc(node->right);
+                if (isnan(b))
+                    return NAN;
+            }
+
+            double v;
+            switch (node->data.func_code) {
+                case FUNC_SIN:    v = sin(a); break;
+                case FUNC_COS:    v = cos(a); break;
+                case FUNC_TG:     v = tan(a); break;
+                case FUNC_CTG:
+                    if (IsZero(tan(a))) return NAN;
+                    v = 1.0 / tan(a);
+                    break;
+                case FUNC_ARCSIN:
+                    if (a < -1.0 - EPS || a > 1.0 + EPS) return NAN;
+                    v = asin(a);
+                    break;
+                case FUNC_ARCCOS:
+                    if (a < -1.0 - EPS || a > 1.0 + EPS) return NAN;
+                    v = acos(a);
+                    break;
+                case FUNC_ARCTG:  v = atan(a); break;
+                case FUNC_ARCCTG: v = M_PI / 2.0 - atan(a); break;
+                case FUNC_SH:     v = sinh(a); break;
+                case FUNC_CH:     v = cosh(a); break;
+                case FUNC_TH:     v = tanh(a); break;
+                case FUNC_CTH:
+                    if (IsZero(sinh(a))) return NAN;
+                    v = cosh(a) / sinh(a);
+                    break;
+                case FUNC_LN:
+                    if (a <= 0.0) return NAN;
+                    v = log(a);
+                    break;
+                case FUNC_EXP:    v = exp(a); break;
+                case FUNC_LOG:
+                    if (a <= 0.0 || IsOne(a) || b <= 0.0) return NAN;
+                    v = log(b) / log(a);
+                    break;
+                default: return NAN;
+            }
+            return (isnan(v) || isinf(v)) ? NAN : v;
+        }
+    }
+
+    return NAN;
+}
+
+void OpenLatex() {
+    GLOBAL_LATEX_FP = fopen(LATEX_FILE, "w");
+
+    if (GLOBAL_LATEX_FP == NULL)
         return;
 
-    fprintf(latex_fp, "\\documentclass[a4paper, 12pt]{article}\n");
+    fprintf(GLOBAL_LATEX_FP, "\\documentclass[a4paper, 12pt]{article}\n");
 
-    fprintf(latex_fp, "\\usepackage[T2A]{fontenc}\n");
-    fprintf(latex_fp, "\\usepackage[cp1251]{inputenc}\n");
-    fprintf(latex_fp, "\\usepackage[english, russian]{babel}\n");
+    fprintf(GLOBAL_LATEX_FP, "\\usepackage[T2A]{fontenc}\n");
+    fprintf(GLOBAL_LATEX_FP, "\\usepackage[cp1251]{inputenc}\n");
+    fprintf(GLOBAL_LATEX_FP, "\\usepackage[english, russian]{babel}\n");
 
-    fprintf(latex_fp, "\\usepackage{amsmath}\n");
+    fprintf(GLOBAL_LATEX_FP, "\\usepackage{amsmath}\n");
 
-    fprintf(latex_fp, "\\begin{document}\n");
+    fprintf(GLOBAL_LATEX_FP, "\\begin{document}\n");
 }
 
 void CloseLatex() {
-    if (latex_fp == NULL)
+    if (GLOBAL_LATEX_FP == NULL)
         return;
 
-    fprintf(latex_fp, "\\end{document}\n");
+    fprintf(GLOBAL_LATEX_FP, "\\end{document}\n");
 
-    fclose(latex_fp);
+    fclose(GLOBAL_LATEX_FP);
     
     static size_t cnt_pdf = 0;
     ++cnt_pdf;
@@ -317,26 +516,35 @@ void CloseLatex() {
     if (rc != 0)
         puts("LATEX_CMD_ERROR");
 
-    latex_fp = NULL;
+    GLOBAL_LATEX_FP = NULL;
 }
 
 void PrintExpressionToLatex(const node_t* node, const char* comment) {
-    if (latex_fp == NULL || node == NULL)
+    if (GLOBAL_LATEX_FP == NULL || node == NULL)
         return;
 
-    fprintf(latex_fp, "%s\n", comment);
+    fprintf(GLOBAL_LATEX_FP, "%s\n", comment);
 
-    fprintf(latex_fp, "\\[\n");
+    fprintf(GLOBAL_LATEX_FP, "\\[\n");
     PrintTreeLatex(node);
-    fprintf(latex_fp, "\n\\]\n");
+    fprintf(GLOBAL_LATEX_FP, "\n\\]\n");
 }
 
 size_t OpPriority(char op) {
     switch (op) {
-        case '+': case '-': return 1;
-        case '*': case '/': return 2;
-        case '^':           return 3;
-        default:            return 0;
+        case '+': 
+        case '-': 
+            return 1;
+
+        case '*': 
+        case '/': 
+            return 2;
+
+        case '^':           
+            return 3;
+            
+        default:            
+            return 0;
     }
 }
 
@@ -361,63 +569,61 @@ void PrintChildLatex(const node_t* child, char parent_op, int is_right) {
                 need_brackets = 1;
         }
     }
-    else if (child->type == NODE_FUNCTION && parent_op == '^') {
-        /* sin(x)^2 в LaTeX читается как sin(x^2), поэтому
-         * оборачиваем функцию в скобки: (\sin(x))^2 */
+
+    else if (child->type == NODE_FUNCTION && parent_op == '^')
         need_brackets = 1;
-    }
 
     if (need_brackets)
-        fprintf(latex_fp, "\\left(");
+        fprintf(GLOBAL_LATEX_FP, "\\left(");
 
     PrintTreeLatex(child);
 
     if (need_brackets)
-        fprintf(latex_fp, "\\right)");
+        fprintf(GLOBAL_LATEX_FP, "\\right)");
 }
 
 void PrintTreeLatex(const node_t* node) {
-    if (latex_fp == NULL || node == NULL)
+    if (GLOBAL_LATEX_FP == NULL || node == NULL)
         return;
 
     switch (node->type) {
         case NODE_NUMBER:
-            fprintf(latex_fp, "%lg", node->data.number);
+            fprintf(GLOBAL_LATEX_FP, "%lg", node->data.number);
             break;
 
         case NODE_VARIABLE:
-            fprintf(latex_fp, "%c", node->data.variable);
+            fprintf(GLOBAL_LATEX_FP, "%c", node->data.variable);
             break;
 
         case NODE_OPERATOR: {
             switch (node->data.op) {
                 case '+':
                     PrintChildLatex(node->left,  '+', 0);
-                    fprintf(latex_fp, " + ");
+                    fprintf(GLOBAL_LATEX_FP, " + ");
                     PrintChildLatex(node->right, '+', 1);
                     break;
                 case '-':
                     PrintChildLatex(node->left,  '-', 0);
-                    fprintf(latex_fp, " - ");
+                    fprintf(GLOBAL_LATEX_FP, " - ");
                     PrintChildLatex(node->right, '-', 1);
                     break;
                 case '*':
                     PrintChildLatex(node->left,  '*', 0);
-                    fprintf(latex_fp, " \\cdot ");
+                    fprintf(GLOBAL_LATEX_FP, " \\cdot ");
                     PrintChildLatex(node->right, '*', 1);
                     break;
                 case '/':
-                    fprintf(latex_fp, "\\frac{");
+                    fprintf(GLOBAL_LATEX_FP, "\\frac{");
                     PrintTreeLatex(node->left);
-                    fprintf(latex_fp, "}{");
+                    fprintf(GLOBAL_LATEX_FP, "}{");
                     PrintTreeLatex(node->right);
-                    fprintf(latex_fp, "}");
+                    fprintf(GLOBAL_LATEX_FP, "}");
                     break;
                 case '^':
                     PrintChildLatex(node->left,  '^', 0);
-                    fprintf(latex_fp, "^{");
+                    fprintf(GLOBAL_LATEX_FP, "^{");
                     PrintChildLatex(node->right, '^', 1);
-                    fprintf(latex_fp, "}");
+                    fprintf(GLOBAL_LATEX_FP, "}");
                     break;
                 default:
                     break;
@@ -427,39 +633,55 @@ void PrintTreeLatex(const node_t* node) {
 
         case NODE_FUNCTION: {
             switch (node->data.func_code) {
-                case FUNC_SIN:    fprintf(latex_fp, "\\sin");    break;
-                case FUNC_COS:    fprintf(latex_fp, "\\cos");    break;
-                case FUNC_TG:     fprintf(latex_fp, "\\tan");    break;
-                case FUNC_CTG:    fprintf(latex_fp, "\\cot");    break;
-                case FUNC_ARCSIN: fprintf(latex_fp, "\\arcsin"); break;
-                case FUNC_ARCCOS: fprintf(latex_fp, "\\arccos"); break;
-                case FUNC_ARCTG:  fprintf(latex_fp, "\\arctan"); break;
-                case FUNC_ARCCTG: fprintf(latex_fp, "\\operatorname{arccot}"); break;
-                case FUNC_SH:     fprintf(latex_fp, "\\sinh");   break;
-                case FUNC_CH:     fprintf(latex_fp, "\\cosh");   break;
-                case FUNC_TH:     fprintf(latex_fp, "\\tanh");   break;
-                case FUNC_CTH:    fprintf(latex_fp, "\\coth");   break;
-                case FUNC_LN:     fprintf(latex_fp, "\\ln");     break;
-                case FUNC_EXP:    fprintf(latex_fp, "\\exp");    break;
+                case FUNC_SIN:    fprintf(GLOBAL_LATEX_FP, "\\sin");    break;
+                case FUNC_COS:    fprintf(GLOBAL_LATEX_FP, "\\cos");    break;
+                case FUNC_TG:     fprintf(GLOBAL_LATEX_FP, "\\tan");    break;
+                case FUNC_CTG:    fprintf(GLOBAL_LATEX_FP, "\\cot");    break;
+                case FUNC_ARCSIN: fprintf(GLOBAL_LATEX_FP, "\\arcsin"); break;
+                case FUNC_ARCCOS: fprintf(GLOBAL_LATEX_FP, "\\arccos"); break;
+                case FUNC_ARCTG:  fprintf(GLOBAL_LATEX_FP, "\\arctan"); break;
+                case FUNC_ARCCTG: fprintf(GLOBAL_LATEX_FP, "\\operatorname{arccot}"); break;
+                case FUNC_SH:     fprintf(GLOBAL_LATEX_FP, "\\sinh");   break;
+                case FUNC_CH:     fprintf(GLOBAL_LATEX_FP, "\\cosh");   break;
+                case FUNC_TH:     fprintf(GLOBAL_LATEX_FP, "\\tanh");   break;
+                case FUNC_CTH:    fprintf(GLOBAL_LATEX_FP, "\\coth");   break;
+                case FUNC_LN:     fprintf(GLOBAL_LATEX_FP, "\\ln");     break;
+                case FUNC_EXP:    fprintf(GLOBAL_LATEX_FP, "\\exp");    break;
                 case FUNC_LOG:
-                    fprintf(latex_fp, "\\frac{\\ln\\left(");
+                    fprintf(GLOBAL_LATEX_FP, "\\frac{\\ln\\left(");
                     PrintTreeLatex(node->right);
-                    fprintf(latex_fp, "\\right)}{\\ln\\left(");
+                    fprintf(GLOBAL_LATEX_FP, "\\right)}{\\ln\\left(");
                     PrintTreeLatex(node->left);
-                    fprintf(latex_fp, "\\right)}");
+                    fprintf(GLOBAL_LATEX_FP, "\\right)}");
                     return;
                 default:
                     break;
             }
-            fprintf(latex_fp, "\\left(");
+            fprintf(GLOBAL_LATEX_FP, "\\left(");
             PrintTreeLatex(node->left);
-            fprintf(latex_fp, "\\right)");
+            fprintf(GLOBAL_LATEX_FP, "\\right)");
             break;
         }
     }
 }
 
-node_t* TreeDiv(const node_t* node, char var) {
+node_t* TreeDiffLatex(const node_t* node, char var) {
+    if (node == NULL)
+        return NULL;
+
+    if (GLOBAL_LATEX_FP == NULL || node->type == NODE_FUNCTION || node->type == NODE_VARIABLE)
+        return TreeDiff(node, var);
+
+    PrintExpressionToLatex(node, "Возьмём производную");
+
+    node_t* diff_node = TreeDiff(node, var);
+
+    PrintExpressionToLatex(diff_node, "Получаем");
+
+    return diff_node;
+}
+
+node_t* TreeDiff(const node_t* node, char var) {
     if (node == NULL)
         return NULL;
 
